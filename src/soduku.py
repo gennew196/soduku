@@ -1,0 +1,204 @@
+"""Generate a Sudoku puzzle and save it as a self-contained HTML page."""
+
+from __future__ import annotations
+
+import argparse
+import random
+from pathlib import Path
+
+Grid = list[list[int]]
+SIZE = 9
+
+
+def make_solution(rng: random.Random) -> Grid:
+    """Create a randomized, complete Sudoku grid using valid row/column swaps."""
+    groups = range(3)
+    rows = [group * 3 + row for group in rng.sample(list(groups), 3) for row in rng.sample(list(groups), 3)]
+    columns = [
+        group * 3 + column
+        for group in rng.sample(list(groups), 3)
+        for column in rng.sample(list(groups), 3)
+    ]
+    digits = rng.sample(range(1, SIZE + 1), SIZE)
+    return [
+        [digits[(row * 3 + row // 3 + column) % SIZE] for column in columns]
+        for row in rows
+    ]
+
+
+def count_solutions(grid: Grid, limit: int = 2) -> int:
+    """Count solutions, stopping once ``limit`` solutions have been found."""
+    selected: tuple[int, int] | None = None
+    selected_candidates: list[int] = []
+    fewest_candidates = SIZE + 1
+
+    for row in range(SIZE):
+        for column in range(SIZE):
+            if grid[row][column] != 0:
+                continue
+
+            box_row = row // 3 * 3
+            box_column = column // 3 * 3
+            used = set(grid[row])
+            used.update(grid[other_row][column] for other_row in range(SIZE))
+            used.update(
+                grid[box_row + offset_row][box_column + offset_column]
+                for offset_row in range(3)
+                for offset_column in range(3)
+            )
+            candidates = [digit for digit in range(1, SIZE + 1) if digit not in used]
+
+            if not candidates:
+                return 0
+            if len(candidates) < fewest_candidates:
+                selected = (row, column)
+                selected_candidates = candidates
+                fewest_candidates = len(candidates)
+                if fewest_candidates == 1:
+                    break
+        if fewest_candidates == 1:
+            break
+
+    if selected is None:
+        return 1
+
+    row, column = selected
+    solutions = 0
+    for digit in selected_candidates:
+        grid[row][column] = digit
+        solutions += count_solutions(grid, limit - solutions)
+        grid[row][column] = 0
+        if solutions >= limit:
+            break
+    return solutions
+
+
+def make_puzzle(empty_cells: int, rng: random.Random) -> tuple[Grid, Grid]:
+    """Create a puzzle with the requested number of blanks and one solution."""
+    if not 0 <= empty_cells <= SIZE * SIZE:
+        raise ValueError("empty_cells must be between 0 and 81")
+
+    solution = make_solution(rng)
+    puzzle = [row.copy() for row in solution]
+    cells = [(row, column) for row in range(SIZE) for column in range(SIZE)]
+    rng.shuffle(cells)
+    removed = 0
+
+    for row, column in cells:
+        if removed == empty_cells:
+            break
+        puzzle[row][column] = 0
+        if count_solutions(puzzle) == 1:
+            removed += 1
+        else:
+            puzzle[row][column] = solution[row][column]
+
+    if removed != empty_cells:
+        raise ValueError(
+            f"Could not remove {empty_cells} cells while keeping a unique solution; "
+            f"only {removed} cells could be removed. Try a smaller number."
+        )
+    return puzzle, solution
+
+
+def render_grid(grid: Grid, label: str) -> str:
+    """Render a Sudoku grid as an accessible HTML table."""
+    rows = []
+    for row_index, row in enumerate(grid, start=1):
+        cells = []
+        for column_index, value in enumerate(row, start=1):
+            cell_class = "given" if value else "empty"
+            value_text = str(value) if value else ""
+            accessible_value = str(value) if value else "empty"
+            cells.append(
+                f'<td class="{cell_class}" aria-label="Row {row_index}, '
+                f'column {column_index}: {accessible_value}">{value_text}</td>'
+            )
+        rows.append("<tr>" + "".join(cells) + "</tr>")
+
+    return (
+        f'<table class="sudoku-grid" aria-label="{label}">'
+        "<tbody>"
+        + "".join(rows)
+        + "</tbody></table>"
+    )
+
+
+def render_html(puzzle: Grid, solution: Grid) -> str:
+    """Build a self-contained HTML page for the puzzle and its answer."""
+    clue_count = sum(value != 0 for row in puzzle for value in row)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sudoku Puzzle</title>
+  <style>
+    :root {{ color-scheme: light; font-family: system-ui, sans-serif; color: #1f2937; }}
+    body {{ margin: 0; padding: 2rem 1rem; background: #f3f4f6; }}
+    main {{ max-width: 34rem; margin: 0 auto; }}
+    h1 {{ margin-bottom: 0.25rem; }}
+    .description {{ margin-top: 0; color: #4b5563; }}
+    .sudoku-grid {{ width: min(100%, 32rem); aspect-ratio: 1; border-collapse: collapse; table-layout: fixed; background: white; }}
+    .sudoku-grid td {{ border: 1px solid #9ca3af; text-align: center; font-size: clamp(1rem, 5vw, 1.7rem); }}
+    .sudoku-grid td:nth-child(3n) {{ border-right: 3px solid #374151; }}
+    .sudoku-grid tr:nth-child(3n) td {{ border-bottom: 3px solid #374151; }}
+    .sudoku-grid tr:first-child td {{ border-top: 3px solid #374151; }}
+    .sudoku-grid td:first-child {{ border-left: 3px solid #374151; }}
+    .given {{ font-weight: 700; }}
+    .empty {{ color: transparent; }}
+    details {{ margin-top: 1.5rem; }}
+    summary {{ cursor: pointer; font-weight: 600; }}
+    @media print {{
+      body {{ padding: 0; background: white; }}
+      details {{ display: none; }}
+    }}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sudoku</h1>
+    <p class="description">Fill in the empty squares. This puzzle has {clue_count} clues.</p>
+    <section aria-label="Puzzle">
+      {render_grid(puzzle, "Sudoku puzzle")}
+    </section>
+    <details>
+      <summary>Show solution</summary>
+      {render_grid(solution, "Sudoku solution")}
+    </details>
+  </main>
+</body>
+</html>
+"""
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate a Sudoku puzzle as an HTML file.")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("sudoku.html"),
+        help="HTML file to create (default: sudoku.html)",
+    )
+    parser.add_argument(
+        "--empty-cells",
+        type=int,
+        choices=range(SIZE * SIZE + 1),
+        default=40,
+        help="number of empty cells in the puzzle (default: 40)",
+    )
+    parser.add_argument("--seed", type=int, help="seed for repeatable puzzle generation")
+    args = parser.parse_args()
+
+    try:
+        puzzle, solution = make_puzzle(args.empty_cells, random.Random(args.seed))
+    except ValueError as error:
+        parser.error(str(error))
+
+    args.output.write_text(render_html(puzzle, solution), encoding="utf-8")
+    print(f"Created {args.output}")
+
+
+if __name__ == "__main__":
+    main()
