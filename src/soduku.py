@@ -1,4 +1,4 @@
-"""Generate a 3x3 Sudoku puzzle as a self-contained HTML page."""
+"""Generate a 4x4 Sudoku puzzle as a self-contained HTML page."""
 
 from __future__ import annotations
 
@@ -7,16 +7,26 @@ import random
 from pathlib import Path
 
 Grid = list[list[int]]
-SIZE = 3
+SIZE = 4
+BOX_SIZE = 2
 
 
 def make_solution(rng: random.Random) -> Grid:
-    """Create a randomized 3x3 Latin square."""
-    rows = rng.sample(range(SIZE), SIZE)
-    columns = rng.sample(range(SIZE), SIZE)
+    """Create a randomized, complete 4x4 Sudoku grid."""
+    groups = range(SIZE // BOX_SIZE)
+    rows = [
+        group * BOX_SIZE + row
+        for group in rng.sample(list(groups), len(groups))
+        for row in rng.sample(range(BOX_SIZE), BOX_SIZE)
+    ]
+    columns = [
+        group * BOX_SIZE + column
+        for group in rng.sample(list(groups), len(groups))
+        for column in rng.sample(range(BOX_SIZE), BOX_SIZE)
+    ]
     digits = rng.sample(range(1, SIZE + 1), SIZE)
     return [
-        [digits[(row + column) % SIZE] for column in columns]
+        [digits[(row * BOX_SIZE + row // BOX_SIZE + column) % SIZE] for column in columns]
         for row in rows
     ]
 
@@ -34,6 +44,13 @@ def count_solutions(grid: Grid, limit: int = 2) -> int:
 
             used = set(grid[row])
             used.update(grid[other_row][column] for other_row in range(SIZE))
+            box_row = row // BOX_SIZE * BOX_SIZE
+            box_column = column // BOX_SIZE * BOX_SIZE
+            used.update(
+                grid[box_row + offset_row][box_column + offset_column]
+                for offset_row in range(BOX_SIZE)
+                for offset_column in range(BOX_SIZE)
+            )
             candidates = [digit for digit in range(1, SIZE + 1) if digit not in used]
 
             if not candidates:
@@ -99,7 +116,7 @@ def render_grid(grid: Grid, label: str, editable: bool = False) -> str:
             if editable and value == 0:
                 value_text = (
                     f'<input class="cell-input" type="text" inputmode="numeric" '
-                    f'maxlength="1" pattern="[1-3]" autocomplete="off" '
+                    f'maxlength="1" pattern="[1-{SIZE}]" autocomplete="off" '
                     f'aria-label="Row {row_index}, column {column_index}">'
                 )
             else:
@@ -136,8 +153,8 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     .description {{ margin-top: 0; color: #4b5563; }}
     .sudoku-grid {{ width: min(100%, 18rem); aspect-ratio: 1; border-collapse: collapse; table-layout: fixed; background: white; }}
     .sudoku-grid td {{ border: 1px solid #9ca3af; text-align: center; font-size: clamp(1rem, 5vw, 1.7rem); }}
-    .sudoku-grid td:nth-child(3n) {{ border-right: 3px solid #374151; }}
-    .sudoku-grid tr:nth-child(3n) td {{ border-bottom: 3px solid #374151; }}
+    .sudoku-grid td:nth-child({BOX_SIZE}n) {{ border-right: 3px solid #374151; }}
+    .sudoku-grid tr:nth-child({BOX_SIZE}n) td {{ border-bottom: 3px solid #374151; }}
     .sudoku-grid tr:first-child td {{ border-top: 3px solid #374151; }}
     .sudoku-grid td:first-child {{ border-left: 3px solid #374151; }}
     .cell-input {{ width: 100%; height: 100%; box-sizing: border-box; padding: 0; border: 0; background: transparent; color: inherit; text-align: center; font: inherit; }}
@@ -153,8 +170,8 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
 </head>
 <body>
   <main>
-    <h1>3x3 Sudoku</h1>
-    <p class="description">Enter 1, 2, or 3 in each empty square. Each number appears once in every row and column. This puzzle has {clue_count} clues.</p>
+    <h1>4x4 Sudoku</h1>
+    <p class="description">Enter 1, 2, 3, or 4 in each empty square. Each number appears once in every row, column, and 2x2 box. This puzzle has {clue_count} clues.</p>
     <section aria-label="Puzzle">
       {render_grid(puzzle, "Sudoku puzzle", editable=True)}
     </section>
@@ -166,7 +183,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
   <script>
     document.querySelectorAll(".cell-input").forEach((input) => {{
       input.addEventListener("input", () => {{
-        if (input.value && !/^[1-3]$/.test(input.value)) input.value = "";
+        if (input.value && !/^[1-{SIZE}]$/.test(input.value)) input.value = "";
       }});
     }});
   </script>
@@ -176,7 +193,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate a 3x3 Sudoku puzzle as an HTML file.")
+    parser = argparse.ArgumentParser(description="Generate a 4x4 Sudoku puzzle as an HTML file.")
     parser.add_argument(
         "-o",
         "--output",
@@ -188,8 +205,8 @@ def main() -> None:
         "--empty-cells",
         type=int,
         choices=range(SIZE * SIZE + 1),
-        default=4,
-        help="number of empty cells in the puzzle (default: 4)",
+        default=SIZE * SIZE - 6,
+        help=f"number of empty cells in the puzzle (default: {SIZE * SIZE - 6}, leaving 6 clues)",
     )
     parser.add_argument("--seed", type=int, help="seed for repeatable puzzle generation")
     args = parser.parse_args()
