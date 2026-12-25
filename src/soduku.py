@@ -1,4 +1,4 @@
-"""Generate a Sudoku puzzle and save it as a self-contained HTML page."""
+"""Generate a 3x3 Sudoku puzzle as a self-contained HTML page."""
 
 from __future__ import annotations
 
@@ -7,21 +7,16 @@ import random
 from pathlib import Path
 
 Grid = list[list[int]]
-SIZE = 9
+SIZE = 3
 
 
 def make_solution(rng: random.Random) -> Grid:
-    """Create a randomized, complete Sudoku grid using valid row/column swaps."""
-    groups = range(3)
-    rows = [group * 3 + row for group in rng.sample(list(groups), 3) for row in rng.sample(list(groups), 3)]
-    columns = [
-        group * 3 + column
-        for group in rng.sample(list(groups), 3)
-        for column in rng.sample(list(groups), 3)
-    ]
+    """Create a randomized 3x3 Latin square."""
+    rows = rng.sample(range(SIZE), SIZE)
+    columns = rng.sample(range(SIZE), SIZE)
     digits = rng.sample(range(1, SIZE + 1), SIZE)
     return [
-        [digits[(row * 3 + row // 3 + column) % SIZE] for column in columns]
+        [digits[(row + column) % SIZE] for column in columns]
         for row in rows
     ]
 
@@ -37,15 +32,8 @@ def count_solutions(grid: Grid, limit: int = 2) -> int:
             if grid[row][column] != 0:
                 continue
 
-            box_row = row // 3 * 3
-            box_column = column // 3 * 3
             used = set(grid[row])
             used.update(grid[other_row][column] for other_row in range(SIZE))
-            used.update(
-                grid[box_row + offset_row][box_column + offset_column]
-                for offset_row in range(3)
-                for offset_column in range(3)
-            )
             candidates = [digit for digit in range(1, SIZE + 1) if digit not in used]
 
             if not candidates:
@@ -76,7 +64,7 @@ def count_solutions(grid: Grid, limit: int = 2) -> int:
 def make_puzzle(empty_cells: int, rng: random.Random) -> tuple[Grid, Grid]:
     """Create a puzzle with the requested number of blanks and one solution."""
     if not 0 <= empty_cells <= SIZE * SIZE:
-        raise ValueError("empty_cells must be between 0 and 81")
+        raise ValueError(f"empty_cells must be between 0 and {SIZE * SIZE}")
 
     solution = make_solution(rng)
     puzzle = [row.copy() for row in solution]
@@ -139,7 +127,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     main {{ max-width: 34rem; margin: 0 auto; }}
     h1 {{ margin-bottom: 0.25rem; }}
     .description {{ margin-top: 0; color: #4b5563; }}
-    .sudoku-grid {{ width: min(100%, 32rem); aspect-ratio: 1; border-collapse: collapse; table-layout: fixed; background: white; }}
+    .sudoku-grid {{ width: min(100%, 18rem); aspect-ratio: 1; border-collapse: collapse; table-layout: fixed; background: white; }}
     .sudoku-grid td {{ border: 1px solid #9ca3af; text-align: center; font-size: clamp(1rem, 5vw, 1.7rem); }}
     .sudoku-grid td:nth-child(3n) {{ border-right: 3px solid #374151; }}
     .sudoku-grid tr:nth-child(3n) td {{ border-bottom: 3px solid #374151; }}
@@ -157,8 +145,8 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
 </head>
 <body>
   <main>
-    <h1>Sudoku</h1>
-    <p class="description">Fill in the empty squares. This puzzle has {clue_count} clues.</p>
+    <h1>3x3 Sudoku</h1>
+    <p class="description">Fill in the empty squares with 1, 2, or 3. Each number appears once in every row and column. This puzzle has {clue_count} clues.</p>
     <section aria-label="Puzzle">
       {render_grid(puzzle, "Sudoku puzzle")}
     </section>
@@ -173,7 +161,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate a Sudoku puzzle as an HTML file.")
+    parser = argparse.ArgumentParser(description="Generate a 3x3 Sudoku puzzle as an HTML file.")
     parser.add_argument(
         "-o",
         "--output",
@@ -185,8 +173,8 @@ def main() -> None:
         "--empty-cells",
         type=int,
         choices=range(SIZE * SIZE + 1),
-        default=40,
-        help="number of empty cells in the puzzle (default: 40)",
+        default=4,
+        help="number of empty cells in the puzzle (default: 4)",
     )
     parser.add_argument("--seed", type=int, help="seed for repeatable puzzle generation")
     args = parser.parse_args()

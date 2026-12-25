@@ -16,6 +16,6 @@ Run `npm run build` to create a production build. `npm start` serves that build 
 
 Vercel serves the Vite build as a static site and deploys `api/today-quote.js` as the `/api/today-quote` function. Add `DATABASE_URL` to the Vercel project's Environment Variables for each environment you use, then redeploy. The variable must be the Neon connection string and must not use a `VITE_` prefix.
 
-## Generate a Sudoku puzzle
+## Generate a 3x3 Sudoku puzzle
 
-Run `python src/soduku.py` to create `sudoku.html` in the current directory. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 40), or `--seed` to generate a repeatable puzzle. The HTML page includes a collapsible solution.
+Run `python src/soduku.py` to create a 3x3 Sudoku in `sudoku.html` in the current directory. Fill the grid with 1, 2, and 3 so each number appears once in every row and column. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 4), or `--seed` to generate a repeatable puzzle. The HTML page includes a collapsible solution.
