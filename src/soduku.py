@@ -134,6 +134,9 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     main {{ max-width: 34rem; margin: 0 auto; }}
     h1 {{ margin-bottom: 0.25rem; }}
     .description {{ margin-top: 0; color: #4b5563; }}
+    .player-field {{ margin-bottom: 1rem; }}
+    .player-field label {{ display: block; margin-bottom: 0.35rem; font-weight: 600; }}
+    .player-field input {{ box-sizing: border-box; width: 100%; max-width: 18rem; padding: 0.5rem; border: 1px solid #9ca3af; border-radius: 0.25rem; font: inherit; }}
     .sudoku-grid {{ width: min(100%, 18rem); aspect-ratio: 1; border-collapse: collapse; table-layout: fixed; background: white; }}
     .sudoku-grid td {{ border: 1px solid #9ca3af; text-align: center; font-size: clamp(1rem, 5vw, 1.7rem); }}
     .sudoku-grid td:nth-child(3n) {{ border-right: 3px solid #374151; }}
@@ -153,6 +156,10 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
 </head>
 <body>
   <main>
+    <div class="player-field">
+      <label for="player-name">Your name</label>
+      <input id="player-name" name="player-name" type="text" autocomplete="name">
+    </div>
     <h1>3x3 Sudoku</h1>
     <p class="description">Enter 1, 2, or 3 in each empty square. Each number appears once in every row and column. This puzzle has {clue_count} clues.</p>
     <section aria-label="Puzzle">
