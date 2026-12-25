@@ -18,4 +18,4 @@ Vercel serves the Vite build as a static site and deploys `api/today-quote.js` a
 
 ## Generate a 3x3 Sudoku puzzle
 
-Run `python src/soduku.py` to create a 3x3 Sudoku in `sudoku.html` in the current directory. Fill the grid with 1, 2, and 3 so each number appears once in every row and column. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 4), or `--seed` to generate a repeatable puzzle. The HTML page includes a collapsible solution.
+Run `python src/soduku.py` to create a 3x3 Sudoku in `sudoku.html` in the current directory. Enter 1, 2, or 3 into the editable blank squares so each number appears once in every row and column. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 4), or `--seed` to generate a repeatable puzzle. The HTML page includes a collapsible solution.

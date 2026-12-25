@@ -89,14 +89,21 @@ def make_puzzle(empty_cells: int, rng: random.Random) -> tuple[Grid, Grid]:
     return puzzle, solution
 
 
-def render_grid(grid: Grid, label: str) -> str:
+def render_grid(grid: Grid, label: str, editable: bool = False) -> str:
     """Render a Sudoku grid as an accessible HTML table."""
     rows = []
     for row_index, row in enumerate(grid, start=1):
         cells = []
         for column_index, value in enumerate(row, start=1):
             cell_class = "given" if value else "empty"
-            value_text = str(value) if value else ""
+            if editable and value == 0:
+                value_text = (
+                    f'<input class="cell-input" type="text" inputmode="numeric" '
+                    f'maxlength="1" pattern="[1-3]" autocomplete="off" '
+                    f'aria-label="Row {row_index}, column {column_index}">'
+                )
+            else:
+                value_text = str(value) if value else ""
             accessible_value = str(value) if value else "empty"
             cells.append(
                 f'<td class="{cell_class}" aria-label="Row {row_index}, '
@@ -133,8 +140,9 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     .sudoku-grid tr:nth-child(3n) td {{ border-bottom: 3px solid #374151; }}
     .sudoku-grid tr:first-child td {{ border-top: 3px solid #374151; }}
     .sudoku-grid td:first-child {{ border-left: 3px solid #374151; }}
+    .cell-input {{ width: 100%; height: 100%; box-sizing: border-box; padding: 0; border: 0; background: transparent; color: inherit; text-align: center; font: inherit; }}
+    .cell-input:focus-visible {{ outline: 2px solid #2563eb; outline-offset: -3px; }}
     .given {{ font-weight: 700; }}
-    .empty {{ color: transparent; }}
     details {{ margin-top: 1.5rem; }}
     summary {{ cursor: pointer; font-weight: 600; }}
     @media print {{
@@ -146,15 +154,22 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
 <body>
   <main>
     <h1>3x3 Sudoku</h1>
-    <p class="description">Fill in the empty squares with 1, 2, or 3. Each number appears once in every row and column. This puzzle has {clue_count} clues.</p>
+    <p class="description">Enter 1, 2, or 3 in each empty square. Each number appears once in every row and column. This puzzle has {clue_count} clues.</p>
     <section aria-label="Puzzle">
-      {render_grid(puzzle, "Sudoku puzzle")}
+      {render_grid(puzzle, "Sudoku puzzle", editable=True)}
     </section>
     <details>
       <summary>Show solution</summary>
       {render_grid(solution, "Sudoku solution")}
     </details>
   </main>
+  <script>
+    document.querySelectorAll(".cell-input").forEach((input) => {{
+      input.addEventListener("input", () => {{
+        if (input.value && !/^[1-3]$/.test(input.value)) input.value = "";
+      }});
+    }});
+  </script>
 </body>
 </html>
 """
