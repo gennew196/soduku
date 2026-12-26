@@ -158,10 +158,6 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
   <main>
     <form id="group-form">
       <div class="player-field">
-        <label for="group-id">Group ID</label>
-        <input id="group-id" name="group-id" type="text" required>
-      </div>
-      <div class="player-field">
         <label for="group-name">Your Group Name</label>
         <input id="group-name" name="group-name" type="text" required>
       </div>
@@ -169,7 +165,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
         <label for="player-name">Your name</label>
         <input id="player-name" name="player-name" type="text" autocomplete="name" required>
       </div>
-      <button type="submit">Update group</button>
+      <button type="submit">Add group member</button>
       <p id="group-status" role="status" aria-live="polite"></p>
     </form>
     <h1>3x3 Sudoku</h1>
@@ -193,17 +189,16 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
       const formData = new FormData(groupForm);
       try {{
         const response = await fetch("/api/sudoku-groups", {{
-          method: "PUT",
+          method: "POST",
           headers: {{ "Content-Type": "application/json" }},
           body: JSON.stringify({{
-            id: formData.get("group-id"),
             group_name: formData.get("group-name"),
             user_name: formData.get("player-name"),
           }}),
         }});
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Unable to update the group.");
-        groupStatus.textContent = "Group information updated.";
+        if (!response.ok) throw new Error(result.error || "Unable to save the group information.");
+        groupStatus.textContent = "Group information saved.";
       }} catch (error) {{
         groupStatus.textContent = error.message;
       }}
