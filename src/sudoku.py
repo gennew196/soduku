@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import random
 from pathlib import Path
 
@@ -100,6 +101,7 @@ def render_grid(grid: Grid, label: str, editable: bool = False) -> str:
                 value_text = (
                     f'<input class="cell-input" type="text" inputmode="numeric" '
                     f'maxlength="1" pattern="[1-{SIZE}]" autocomplete="off" '
+                    f'data-row="{row_index - 1}" data-column="{column_index - 1}" '
                     f'aria-label="Row {row_index}, column {column_index}">'
                 )
             else:
@@ -171,6 +173,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     <section aria-label="Puzzle">
       {render_grid(puzzle, "Sudoku puzzle", editable=True)}
     </section>
+    <p id="completion-message" role="status" aria-live="polite"></p>
     <details>
       <summary>Show solution</summary>
       {render_grid(solution, "Sudoku solution")}
@@ -182,7 +185,10 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     const groupNameDisplay = document.querySelector("#group-name-display");
     const addGroupMemberButton = document.querySelector("#add-group-member");
     const groupStatus = document.querySelector("#group-status");
+    const completionMessage = document.querySelector("#completion-message");
+    const solution = {json.dumps(solution)};
     const urlGroupName = new URLSearchParams(window.location.search).get("group_name")?.trim();
+    let startedAt = null;
 
     groupNameInput.value = urlGroupName || "";
     groupNameDisplay.textContent = `Group Name: ${{urlGroupName || ""}}`;
@@ -214,6 +220,20 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     document.querySelectorAll(".cell-input").forEach((input) => {{
       input.addEventListener("input", () => {{
         if (input.value && !/^[1-{SIZE}]$/.test(input.value)) input.value = "";
+        if (input.value && startedAt === null) startedAt = Date.now();
+
+        const inputs = Array.from(document.querySelectorAll(".cell-input"));
+        const solved = inputs.every((cell) => (
+          cell.value !== ""
+          && Number(cell.value) === solution[Number(cell.dataset.row)][Number(cell.dataset.column)]
+        ));
+        if (solved) {{
+          const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+          const minutes = Math.floor(elapsedSeconds / 60);
+          const seconds = elapsedSeconds % 60;
+          completionMessage.textContent = `Congratulations! You completed the puzzle in ${{minutes}} min and ${{seconds}} secs.`;
+          inputs.forEach((cell) => {{ cell.disabled = true; }});
+        }}
       }});
     }});
   </script>
