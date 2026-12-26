@@ -32,10 +32,22 @@
 </head>
 <body>
   <main>
-    <div class="player-field">
-      <label for="player-name">Your name</label>
-      <input id="player-name" name="player-name" type="text" autocomplete="name">
-    </div>
+    <form id="group-form">
+      <div class="player-field">
+        <label for="group-id">Group ID</label>
+        <input id="group-id" name="group-id" type="text" required>
+      </div>
+      <div class="player-field">
+        <label for="group-name">Your Group Name</label>
+        <input id="group-name" name="group-name" type="text" required>
+      </div>
+      <div class="player-field">
+        <label for="player-name">Your name</label>
+        <input id="player-name" name="player-name" type="text" autocomplete="name" required>
+      </div>
+      <button type="submit">Update group</button>
+      <p id="group-status" role="status" aria-live="polite"></p>
+    </form>
     <h1>3x3 Sudoku</h1>
     <p class="description">Enter 1, 2, or 3 in each empty square. Each number appears once in every row and column. This puzzle has 6 clues.</p>
     <section aria-label="Puzzle">
@@ -47,6 +59,32 @@
     </details>
   </main>
   <script>
+    const groupForm = document.querySelector("#group-form");
+    const groupStatus = document.querySelector("#group-status");
+
+    groupForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      groupStatus.textContent = "Saving group information...";
+
+      const formData = new FormData(groupForm);
+      try {
+        const response = await fetch("/api/sudoku-groups", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: formData.get("group-id"),
+            group_name: formData.get("group-name"),
+            user_name: formData.get("player-name"),
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to update the group.");
+        groupStatus.textContent = "Group information updated.";
+      } catch (error) {
+        groupStatus.textContent = error.message;
+      }
+    });
+
     document.querySelectorAll(".cell-input").forEach((input) => {
       input.addEventListener("input", () => {
         if (input.value && !/^[1-3]$/.test(input.value)) input.value = "";
