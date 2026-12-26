@@ -1,10 +1,7 @@
-import pg from 'pg';
+import { createDatabasePool } from '../lib/database.js';
 import { updateSudokuGroup } from '../lib/sudoku-groups.js';
 
-const { Pool } = pg;
-const pool = process.env.DATABASE_URL
-  ? new Pool({ connectionString: process.env.DATABASE_URL })
-  : null;
+const pool = createDatabasePool(process.env.DATABASE_URL);
 
 export default async function handler(request, response) {
   if (request.method !== 'PUT') {

@@ -1,17 +1,14 @@
 import 'dotenv/config';
 import express from 'express';
-import pg from 'pg';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createDatabasePool } from './lib/database.js';
 import { updateSudokuGroup } from './lib/sudoku-groups.js';
 
-const { Pool } = pg;
 const app = express();
 const port = Number(process.env.PORT) || 3001;
 const projectDirectory = path.dirname(fileURLToPath(import.meta.url));
-const pool = process.env.DATABASE_URL
-  ? new Pool({ connectionString: process.env.DATABASE_URL })
-  : null;
+const pool = createDatabasePool(process.env.DATABASE_URL);
 
 app.use(express.json());
 
