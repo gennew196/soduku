@@ -136,9 +136,9 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     main {{ max-width: 34rem; margin: 0 auto; }}
     h1 {{ margin-bottom: 0.25rem; }}
     .description {{ margin-top: 0; color: #4b5563; }}
-    .player-field {{ margin-bottom: 1rem; }}
-    .player-field label {{ display: block; margin-bottom: 0.35rem; font-weight: 600; }}
-    .player-field input {{ box-sizing: border-box; width: 100%; max-width: 18rem; padding: 0.5rem; border: 1px solid #9ca3af; border-radius: 0.25rem; font: inherit; }}
+    .player-field {{ display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }}
+    .player-field label {{ font-weight: 600; white-space: nowrap; }}
+    .player-field input {{ box-sizing: border-box; flex: 1; min-width: 0; width: 100%; max-width: 18rem; padding: 0.5rem; border: 1px solid #9ca3af; border-radius: 0.25rem; font: inherit; }}
     #group-rankings {{ margin-top: 1rem; }}
     #group-rankings h2 {{ font-size: 1.1rem; }}
     #group-rankings ol {{ padding-left: 1.5rem; }}
@@ -152,11 +152,8 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     .cell-input:focus-visible {{ outline: 2px solid #2563eb; outline-offset: -3px; }}
     .given {{ font-weight: 700; }}
     #completion-message {{ margin: 1rem 0 0; color: #166534; font-size: 1.15rem; font-weight: 700; }}
-    details {{ margin-top: 1.5rem; }}
-    summary {{ cursor: pointer; font-weight: 600; }}
     @media print {{
       body {{ padding: 0; background: white; }}
-      details {{ display: none; }}
     }}
   </style>
 </head>
@@ -168,8 +165,8 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
       <div class="player-field">
         <label for="player-name">Your name</label>
         <input id="player-name" name="player-name" type="text" autocomplete="name" required>
+        <button id="add-group-member" type="submit" disabled>Add</button>
       </div>
-      <button id="add-group-member" type="submit" disabled>Add group member</button>
       <section id="group-rankings" aria-labelledby="ranking-title">
         <h2 id="ranking-title">Fastest in your group</h2>
         <p id="ranking-status" role="status" aria-live="polite">Loading rankings...</p>
@@ -183,10 +180,6 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
       {render_grid(puzzle, "Sudoku puzzle", editable=True)}
     </section>
     <p id="completion-message" role="status" aria-live="polite"></p>
-    <details>
-      <summary>Show solution</summary>
-      {render_grid(solution, "Sudoku solution")}
-    </details>
   </main>
   <script>
     const groupForm = document.querySelector("#group-form");
@@ -259,7 +252,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to save the group information.");
         groupMemberSaved = true;
-        groupStatus.textContent = "Group information and completion time saved.";
+        groupStatus.textContent = "";
         await loadGroupRankings();
       }} catch (error) {{
         groupStatus.textContent = error.message;
