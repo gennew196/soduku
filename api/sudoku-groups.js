@@ -1,16 +1,31 @@
 import { createDatabasePool } from '../lib/database.js';
-import { createSudokuGroup } from '../lib/sudoku-groups.js';
+import { createSudokuGroup, getSudokuGroupRankings } from '../lib/sudoku-groups.js';
 
 const pool = createDatabasePool(process.env.DATABASE_URL);
 
 export default async function handler(request, response) {
-  if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST');
+  if (request.method !== 'GET' && request.method !== 'POST') {
+    response.setHeader('Allow', 'GET, POST');
     return response.status(405).json({ error: 'Method not allowed.' });
   }
 
   if (!pool) {
     return response.status(500).json({ error: 'DATABASE_URL is not configured.' });
+  }
+
+  if (request.method === 'GET') {
+    const groupName = request.query.group_name;
+    if (typeof groupName !== 'string' || !groupName.trim()) {
+      return response.status(400).json({ error: 'A group name is required.' });
+    }
+
+    try {
+      const rankings = await getSudokuGroupRankings(pool, groupName.trim());
+      return response.status(200).json({ rankings });
+    } catch (error) {
+      console.error('Unable to load Sudoku group rankings:', error.message);
+      return response.status(500).json({ error: 'Unable to load group rankings.' });
+    }
   }
 
   const { group_name, user_name, time_in_secs } = request.body ?? {};

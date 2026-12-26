@@ -3,7 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDatabasePool } from './lib/database.js';
-import { createSudokuGroup } from './lib/sudoku-groups.js';
+import { createSudokuGroup, getSudokuGroupRankings } from './lib/sudoku-groups.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -25,6 +25,25 @@ app.get('/api/today-quote', async (_request, response) => {
   } catch (error) {
     console.error('Unable to load today\'s quote:', error.message);
     return response.status(500).json({ error: 'Unable to load today\'s quote.' });
+  }
+});
+
+app.get('/api/sudoku-groups', async (request, response) => {
+  if (!pool) {
+    return response.status(500).json({ error: 'DATABASE_URL is not configured.' });
+  }
+
+  const groupName = request.query.group_name;
+  if (typeof groupName !== 'string' || !groupName.trim()) {
+    return response.status(400).json({ error: 'A group name is required.' });
+  }
+
+  try {
+    const rankings = await getSudokuGroupRankings(pool, groupName.trim());
+    return response.json({ rankings });
+  } catch (error) {
+    console.error('Unable to load Sudoku group rankings:', error.message);
+    return response.status(500).json({ error: 'Unable to load group rankings.' });
   }
 });
 

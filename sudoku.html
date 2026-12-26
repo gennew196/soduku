@@ -13,6 +13,9 @@
     .player-field { margin-bottom: 1rem; }
     .player-field label { display: block; margin-bottom: 0.35rem; font-weight: 600; }
     .player-field input { box-sizing: border-box; width: 100%; max-width: 18rem; padding: 0.5rem; border: 1px solid #9ca3af; border-radius: 0.25rem; font: inherit; }
+    #group-rankings { margin-top: 1rem; }
+    #group-rankings h2 { font-size: 1.1rem; }
+    #group-rankings ol { padding-left: 1.5rem; }
     .sudoku-grid { width: min(100%, 18rem); aspect-ratio: 1; border-collapse: collapse; table-layout: fixed; background: white; }
     .sudoku-grid td { border: 1px solid #9ca3af; text-align: center; font-size: clamp(1rem, 5vw, 1.7rem); }
     .sudoku-grid td:nth-child(3n) { border-right: 3px solid #374151; }
@@ -41,6 +44,11 @@
         <input id="player-name" name="player-name" type="text" autocomplete="name" required>
       </div>
       <button id="add-group-member" type="submit" disabled>Add group member</button>
+      <section id="group-rankings" aria-labelledby="ranking-title">
+        <h2 id="ranking-title">Fastest in your group</h2>
+        <p id="ranking-status" role="status" aria-live="polite">Loading rankings...</p>
+        <ol id="ranking-list"></ol>
+      </section>
       <p id="group-status" role="status" aria-live="polite"></p>
     </form>
     <h1>3x3 Sudoku</h1>
@@ -60,6 +68,8 @@
     const groupNameDisplay = document.querySelector("#group-name-display");
     const addGroupMemberButton = document.querySelector("#add-group-member");
     const groupStatus = document.querySelector("#group-status");
+    const rankingStatus = document.querySelector("#ranking-status");
+    const rankingList = document.querySelector("#ranking-list");
     const completionMessage = document.querySelector("#completion-message");
     const solution = [[2, 3, 1], [1, 2, 3], [3, 1, 2]];
     const urlGroupName = new URLSearchParams(window.location.search).get("group_name")?.trim();
@@ -68,6 +78,39 @@
     let playerName = "";
     let groupMemberSaved = false;
     let groupMemberSaveInProgress = false;
+
+    async function loadGroupRankings() {
+      if (!urlGroupName) {
+        rankingStatus.textContent = "Choose a group to see its rankings.";
+        return;
+      }
+
+      rankingStatus.textContent = "Loading rankings...";
+      rankingList.replaceChildren();
+      try {
+        const query = new URLSearchParams({ group_name: urlGroupName });
+        const response = await fetch(`/api/sudoku-groups?${query}`);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to load group rankings.");
+
+        const rankings = result.rankings.slice(0, 3);
+        if (rankings.length === 0) {
+          rankingStatus.textContent = "No completed Sudoku times yet.";
+          return;
+        }
+
+        rankingStatus.textContent = "";
+        rankings.forEach((entry) => {
+          const item = document.createElement("li");
+          const minutes = Math.floor(entry.time_in_secs / 60);
+          const seconds = entry.time_in_secs % 60;
+          item.textContent = `${entry.user_name} — ${minutes} min ${seconds} secs`;
+          rankingList.append(item);
+        });
+      } catch (error) {
+        rankingStatus.textContent = error.message;
+      }
+    }
 
     async function saveGroupMember() {
       if (
@@ -91,6 +134,7 @@
         if (!response.ok) throw new Error(result.error || "Unable to save the group information.");
         groupMemberSaved = true;
         groupStatus.textContent = "Group information and completion time saved.";
+        await loadGroupRankings();
       } catch (error) {
         groupStatus.textContent = error.message;
       } finally {
@@ -101,6 +145,7 @@
     groupNameInput.value = urlGroupName || "";
     groupNameDisplay.textContent = `Group Name: ${urlGroupName || ""}`;
     addGroupMemberButton.disabled = !urlGroupName;
+    loadGroupRankings();
 
     groupForm.addEventListener("submit", async (event) => {
       event.preventDefault();
