@@ -7,7 +7,6 @@ function App() {
   async function loadQuote() {
     setStatus('loading');
 
-    
     try {
       const response = await fetch('/api/today-quote');
       if (!response.ok) throw new Error('Request failed');
