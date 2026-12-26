@@ -1,4 +1,4 @@
-"""Generate a 3x3 Sudoku puzzle as a self-contained HTML page."""
+"""Generate a 3x3 Sudoku puzzle and save it as a self-contained HTML page."""
 
 from __future__ import annotations
 

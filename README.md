@@ -18,8 +18,8 @@ Vercel serves the Vite build as a static site and deploys `api/today-quote.js` a
 
 ## Update Sudoku group details
 
-The Sudoku page accepts a Group ID, group name, and user name. Submitting the form updates the matching `soduku_groups` row's `group_name` and `user_name` columns. The update matches on the table's `id` column and requires `DATABASE_URL` to be configured on the server.
+Before deploying, run [`migrations/001_rename_sudoku_groups.sql`](./migrations/001_rename_sudoku_groups.sql) once against the Neon database. The Sudoku page accepts a Group ID, group name, and user name. Submitting the form updates the matching `sudoku_groups` row's `group_name` and `user_name` columns. The update matches on the table's `id` column and requires `DATABASE_URL` to be configured on the server.
 
 ## Generate a 3x3 Sudoku puzzle
 
-Run `python src/soduku.py` to create a 3x3 Sudoku in `sudoku.html` in the current directory. The page includes group detail fields, editable puzzle squares, and a collapsible solution. Enter 1, 2, or 3 into the blank squares so each number appears once in every row and column. The puzzle has six clues by default. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 3), or `--seed` to generate a repeatable puzzle.
+Run `python src/sudoku.py` to create a 3x3 Sudoku in `sudoku.html` in the current directory. The page includes group detail fields, editable puzzle squares, and a collapsible solution. Enter 1, 2, or 3 into the blank squares so each number appears once in every row and column. The puzzle has six clues by default. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 3), or `--seed` to generate a repeatable puzzle.
