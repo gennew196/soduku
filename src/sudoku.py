@@ -148,6 +148,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     .cell-input {{ width: 100%; height: 100%; box-sizing: border-box; padding: 0; border: 0; background: transparent; color: inherit; text-align: center; font: inherit; }}
     .cell-input:focus-visible {{ outline: 2px solid #2563eb; outline-offset: -3px; }}
     .given {{ font-weight: 700; }}
+    #completion-message {{ margin: 1rem 0 0; color: #166534; font-size: 1.15rem; font-weight: 700; }}
     details {{ margin-top: 1.5rem; }}
     summary {{ cursor: pointer; font-weight: 600; }}
     @media print {{

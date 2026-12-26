@@ -1,6 +1,6 @@
-# Quotes Send
+# Sudoku Puzzle
 
-A small React app that displays the quote scheduled for the current date in Neon.
+The app's home page displays the generated Sudoku puzzle.
 
 ## Setup
 
@@ -22,4 +22,4 @@ Before deploying, run [`migrations/001_rename_sudoku_groups.sql`](./migrations/0
 
 ## Generate a 3x3 Sudoku puzzle
 
-Run `python src/sudoku.py` to create a 3x3 Sudoku in `sudoku.html` in the current directory. The page includes group detail fields, editable puzzle squares, and a collapsible solution. Enter 1, 2, or 3 into the blank squares so each number appears once in every row and column. The puzzle has six clues by default. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 3), or `--seed` to generate a repeatable puzzle.
+Run `python src/sudoku.py` to create a 3x3 Sudoku in `sudoku.html` in the current directory. The app's home page embeds that file, and the production build includes both pages. The puzzle page includes group detail fields, editable squares, and a collapsible solution. Enter 1, 2, or 3 into the blank squares so each number appears once in every row and column. Once all entries are correct, the page displays a congratulatory message and the time taken from the first entry. Regenerate an existing HTML file with this command to include the latest behavior. The puzzle has six clues by default. Use `--output` to choose another file, `--empty-cells` to set the number of blanks (default: 3), or `--seed` to generate a repeatable puzzle.
