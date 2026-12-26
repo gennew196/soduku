@@ -212,7 +212,9 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to load group rankings.");
 
-        const rankings = result.rankings.slice(0, 3);
+        const rankings = result.rankings
+          .filter((entry) => entry.time_in_secs > 0)
+          .slice(0, 3);
         if (rankings.length === 0) {{
           rankingStatus.textContent = "No completed Sudoku times yet.";
           return;
