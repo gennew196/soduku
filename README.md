@@ -18,7 +18,7 @@ Vercel serves the Vite build as a static site and deploys `api/today-quote.js` a
 
 ## Update Sudoku group details
 
-Before deploying, run [`migrations/001_rename_sudoku_groups.sql`](./migrations/001_rename_sudoku_groups.sql) once against the Neon database. The Sudoku page accepts a user name and adds a new `sudoku_groups` row for each submission. Set the group with a URL query parameter such as `?group_name=Chess%20Club`; it is displayed as text and cannot be edited. Without the parameter, the group name is blank and adding a member is disabled. `DATABASE_URL` must be configured on the server.
+Before deploying, run [`migrations/001_rename_sudoku_groups.sql`](./migrations/001_rename_sudoku_groups.sql) once against the Neon database. The Sudoku page accepts a user name and adds a new `sudoku_groups` row after the puzzle is completed, including the elapsed time in seconds in `time_in_secs`. Set the group with a URL query parameter such as `?group_name=Chess%20Club`; it is displayed as text and adding a member is disabled without it. `DATABASE_URL` must be configured on the server.
 
 ## Generate a 3x3 Sudoku puzzle
 

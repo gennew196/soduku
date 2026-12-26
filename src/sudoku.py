@@ -190,6 +190,39 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     const solution = {json.dumps(solution)};
     const urlGroupName = new URLSearchParams(window.location.search).get("group_name")?.trim();
     let startedAt = null;
+    let elapsedSeconds = null;
+    let playerName = "";
+    let groupMemberSaved = false;
+    let groupMemberSaveInProgress = false;
+
+    async function saveGroupMember() {{
+      if (
+        !urlGroupName || !playerName || elapsedSeconds === null
+        || groupMemberSaved || groupMemberSaveInProgress
+      ) return;
+      groupMemberSaveInProgress = true;
+      groupStatus.textContent = "Saving group information...";
+
+      try {{
+        const response = await fetch("/api/sudoku-groups", {{
+          method: "POST",
+          headers: {{ "Content-Type": "application/json" }},
+          body: JSON.stringify({{
+            group_name: urlGroupName,
+            user_name: playerName,
+            time_in_secs: elapsedSeconds,
+          }}),
+        }});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to save the group information.");
+        groupMemberSaved = true;
+        groupStatus.textContent = "Group information and completion time saved.";
+      }} catch (error) {{
+        groupStatus.textContent = error.message;
+      }} finally {{
+        groupMemberSaveInProgress = false;
+      }}
+    }}
 
     groupNameInput.value = urlGroupName || "";
     groupNameDisplay.textContent = `Group Name: ${{urlGroupName || ""}}`;
@@ -198,24 +231,13 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     groupForm.addEventListener("submit", async (event) => {{
       event.preventDefault();
       if (!urlGroupName) return;
-      groupStatus.textContent = "Saving group information...";
-
       const formData = new FormData(groupForm);
-      try {{
-        const response = await fetch("/api/sudoku-groups", {{
-          method: "POST",
-          headers: {{ "Content-Type": "application/json" }},
-          body: JSON.stringify({{
-            group_name: formData.get("group-name"),
-            user_name: formData.get("player-name"),
-          }}),
-        }});
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Unable to save the group information.");
-        groupStatus.textContent = "Group information saved.";
-      }} catch (error) {{
-        groupStatus.textContent = error.message;
+      playerName = String(formData.get("player-name")).trim();
+      if (elapsedSeconds === null) {{
+        groupStatus.textContent = "Group information ready. Complete the puzzle to save your time.";
+        return;
       }}
+      await saveGroupMember();
     }});
 
     document.querySelectorAll(".cell-input").forEach((input) => {{
@@ -229,11 +251,12 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
           && Number(cell.value) === solution[Number(cell.dataset.row)][Number(cell.dataset.column)]
         ));
         if (solved) {{
-          const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+          elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
           const minutes = Math.floor(elapsedSeconds / 60);
           const seconds = elapsedSeconds % 60;
           completionMessage.textContent = `Congratulations! You completed the puzzle in ${{minutes}} min and ${{seconds}} secs.`;
           inputs.forEach((cell) => {{ cell.disabled = true; }});
+          if (playerName) saveGroupMember();
         }}
       }});
     }});

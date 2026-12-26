@@ -33,13 +33,14 @@ app.post('/api/sudoku-groups', async (request, response) => {
     return response.status(500).json({ error: 'DATABASE_URL is not configured.' });
   }
 
-  const { group_name, user_name } = request.body ?? {};
+  const { group_name, user_name, time_in_secs } = request.body ?? {};
   if (
     typeof group_name !== 'string' || !group_name.trim()
     || typeof user_name !== 'string' || !user_name.trim()
+    || !Number.isInteger(time_in_secs) || time_in_secs < 0
   ) {
     return response.status(400).json({
-      error: 'Group name and user name are required.',
+      error: 'Group name, user name, and a valid completion time are required.',
     });
   }
 
@@ -47,6 +48,7 @@ app.post('/api/sudoku-groups', async (request, response) => {
     await createSudokuGroup(pool, {
       groupName: group_name.trim(),
       userName: user_name.trim(),
+      timeInSecs: time_in_secs,
     });
     return response.status(201).json({ created: true });
   } catch (error) {
