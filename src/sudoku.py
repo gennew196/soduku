@@ -180,7 +180,14 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
   </main>
   <script>
     const groupForm = document.querySelector("#group-form");
+    const groupNameInput = document.querySelector("#group-name");
     const groupStatus = document.querySelector("#group-status");
+    const urlGroupName = new URLSearchParams(window.location.search).get("group_name")?.trim();
+
+    if (urlGroupName) {{
+      groupNameInput.value = urlGroupName;
+      groupNameInput.readOnly = true;
+    }}
 
     groupForm.addEventListener("submit", async (event) => {{
       event.preventDefault();
