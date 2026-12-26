@@ -21,8 +21,12 @@
     </style>
   </head>
   <body>
-    <iframe src="/sudoku.html" title="Sudoku Puzzle">
+    <iframe id="sudoku-frame" src="/sudoku.html" title="Sudoku Puzzle">
       <a href="/sudoku.html">Open the Sudoku puzzle</a>
     </iframe>
+    <script>
+      const sudokuFrame = document.querySelector("#sudoku-frame");
+      sudokuFrame.src = `/sudoku.html${window.location.search}`;
+    </script>
   </body>
 </html>
