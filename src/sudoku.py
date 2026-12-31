@@ -180,9 +180,9 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     <section id="puzzle-container" aria-label="Puzzle">
       {render_grid(puzzle, "Sudoku puzzle", editable=True)}
     </section>
-    <button id="more-puzzle" type="button">More?</button>
-    <p id="puzzle-status" role="status" aria-live="polite"></p>
     <p id="completion-message" role="status" aria-live="polite"></p>
+    <button id="more-puzzle" type="button" hidden>More?</button>
+    <p id="puzzle-status" role="status" aria-live="polite"></p>
   </main>
   <script>
     const groupForm = document.querySelector("#group-form");
@@ -201,6 +201,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     const emptyCellCount = puzzleContainer.querySelectorAll(".cell-input").length;
     let puzzleNumber = 0;
     const urlGroupName = new URLSearchParams(window.location.search).get("group_name")?.trim();
+    morePuzzleButton.hidden = Boolean(urlGroupName);
     let startedAt = null;
     let elapsedSeconds = null;
     let playerName = "";
