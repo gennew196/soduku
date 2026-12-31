@@ -151,6 +151,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     .cell-input {{ width: 100%; height: 100%; box-sizing: border-box; padding: 0; border: 0; background: transparent; color: inherit; text-align: center; font: inherit; }}
     .cell-input:focus-visible {{ outline: 2px solid #2563eb; outline-offset: -3px; }}
     .given {{ font-weight: 700; }}
+    #more-puzzle {{ margin-top: 1rem; padding: 0.5rem 0.75rem; font: inherit; cursor: pointer; }}
     #completion-message {{ margin: 1rem 0 0; color: #166534; font-size: 1.15rem; font-weight: 700; }}
     @media print {{
       body {{ padding: 0; background: white; }}
@@ -176,9 +177,11 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     </form>
     <h1>3x3 Sudoku</h1>
     <p class="description">Enter 1, 2, or 3 in each empty square. Each number appears once in every row and column. This puzzle has {clue_count} clues.</p>
-    <section aria-label="Puzzle">
+    <section id="puzzle-container" aria-label="Puzzle">
       {render_grid(puzzle, "Sudoku puzzle", editable=True)}
     </section>
+    <button id="more-puzzle" type="button">More?</button>
+    <p id="puzzle-status" role="status" aria-live="polite"></p>
     <p id="completion-message" role="status" aria-live="polite"></p>
   </main>
   <script>
@@ -189,14 +192,161 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     const groupStatus = document.querySelector("#group-status");
     const rankingStatus = document.querySelector("#ranking-status");
     const rankingList = document.querySelector("#ranking-list");
+    const puzzleContainer = document.querySelector("#puzzle-container");
+    const morePuzzleButton = document.querySelector("#more-puzzle");
+    const puzzleStatus = document.querySelector("#puzzle-status");
     const completionMessage = document.querySelector("#completion-message");
-    const solution = {json.dumps(solution)};
+    let currentPuzzle = {json.dumps(puzzle)};
+    let solution = {json.dumps(solution)};
+    const emptyCellCount = puzzleContainer.querySelectorAll(".cell-input").length;
+    let puzzleNumber = 0;
     const urlGroupName = new URLSearchParams(window.location.search).get("group_name")?.trim();
     let startedAt = null;
     let elapsedSeconds = null;
     let playerName = "";
     let groupMemberSaved = false;
     let groupMemberSaveInProgress = false;
+
+    function shuffle(values) {{
+      for (let index = values.length - 1; index > 0; index--) {{
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [values[index], values[swapIndex]] = [values[swapIndex], values[index]];
+      }}
+      return values;
+    }}
+
+    function makeSolution() {{
+      const rows = shuffle([0, 1, 2]);
+      const columns = shuffle([0, 1, 2]);
+      const digits = shuffle([1, 2, 3]);
+      return rows.map((row) => columns.map((column) => digits[(row + column) % 3]));
+    }}
+
+    function countSolutions(grid, limit = 2) {{
+      let selected = null;
+      let selectedCandidates = [];
+      let fewestCandidates = 4;
+
+      for (let row = 0; row < 3; row++) {{
+        for (let column = 0; column < 3; column++) {{
+          if (grid[row][column] !== 0) continue;
+
+          const used = new Set(grid[row]);
+          for (let otherRow = 0; otherRow < 3; otherRow++) {{
+            used.add(grid[otherRow][column]);
+          }}
+          const candidates = [1, 2, 3].filter((digit) => !used.has(digit));
+          if (candidates.length === 0) return 0;
+          if (candidates.length < fewestCandidates) {{
+            selected = [row, column];
+            selectedCandidates = candidates;
+            fewestCandidates = candidates.length;
+            if (fewestCandidates === 1) break;
+          }}
+        }}
+        if (fewestCandidates === 1) break;
+      }}
+
+      if (selected === null) return 1;
+      const [row, column] = selected;
+      let solutions = 0;
+      for (const digit of selectedCandidates) {{
+        grid[row][column] = digit;
+        solutions += countSolutions(grid, limit - solutions);
+        grid[row][column] = 0;
+        if (solutions >= limit) break;
+      }}
+      return solutions;
+    }}
+
+    function makePuzzle(emptyCells) {{
+      const nextSolution = makeSolution();
+      const puzzle = nextSolution.map((row) => [...row]);
+      const cells = [];
+      for (let row = 0; row < 3; row++) {{
+        for (let column = 0; column < 3; column++) cells.push([row, column]);
+      }}
+      shuffle(cells);
+      let removed = 0;
+
+      for (const [row, column] of cells) {{
+        if (removed === emptyCells) break;
+        puzzle[row][column] = 0;
+        if (countSolutions(puzzle) === 1) {{
+          removed++;
+        }} else {{
+          puzzle[row][column] = nextSolution[row][column];
+        }}
+      }}
+
+      if (removed !== emptyCells) {{
+        throw new Error(`Could not create a unique puzzle with ${{emptyCells}} empty cells.`);
+      }}
+      return {{ puzzle, solution: nextSolution }};
+    }}
+
+    function attachInputHandlers() {{
+      document.querySelectorAll(".cell-input").forEach((input) => {{
+        input.addEventListener("input", () => {{
+          if (input.value && !/^[1-3]$/.test(input.value)) input.value = "";
+          if (input.value && startedAt === null) startedAt = Date.now();
+
+          const inputs = Array.from(document.querySelectorAll(".cell-input"));
+          const solved = inputs.every((cell) => (
+            cell.value !== ""
+            && Number(cell.value) === solution[Number(cell.dataset.row)][Number(cell.dataset.column)]
+          ));
+          if (solved) {{
+            elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+            const minutes = Math.floor(elapsedSeconds / 60);
+            const seconds = elapsedSeconds % 60;
+            completionMessage.textContent = `Congratulations! You completed the puzzle in ${{minutes}} min and ${{seconds}} secs.`;
+            inputs.forEach((cell) => {{ cell.disabled = true; }});
+            if (playerName) saveGroupMember();
+          }}
+        }});
+      }});
+    }}
+
+    function renderPuzzle(grid) {{
+      const table = document.createElement("table");
+      table.className = "sudoku-grid";
+      table.setAttribute("aria-label", "Sudoku puzzle");
+      const body = document.createElement("tbody");
+
+      grid.forEach((row, rowIndex) => {{
+        const tableRow = document.createElement("tr");
+        row.forEach((value, columnIndex) => {{
+          const cell = document.createElement("td");
+          cell.className = value ? "given" : "empty";
+          cell.setAttribute(
+            "aria-label",
+            `Row ${{rowIndex + 1}}, column ${{columnIndex + 1}}: ${{value || "empty"}}`,
+          );
+          if (value) {{
+            cell.textContent = value;
+          }} else {{
+            const input = document.createElement("input");
+            input.className = "cell-input";
+            input.type = "text";
+            input.inputMode = "numeric";
+            input.maxLength = 1;
+            input.pattern = "[1-3]";
+            input.autocomplete = "off";
+            input.dataset.row = rowIndex;
+            input.dataset.column = columnIndex;
+            input.setAttribute("aria-label", `Row ${{rowIndex + 1}}, column ${{columnIndex + 1}}`);
+            cell.append(input);
+          }}
+          tableRow.append(cell);
+        }});
+        body.append(tableRow);
+      }});
+
+      table.append(body);
+      puzzleContainer.replaceChildren(table);
+      attachInputHandlers();
+    }}
 
     async function loadGroupRankings() {{
       if (!urlGroupName) {{
@@ -238,6 +388,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
         !urlGroupName || !playerName || elapsedSeconds === null
         || groupMemberSaved || groupMemberSaveInProgress
       ) return;
+      const savingPuzzleNumber = puzzleNumber;
       groupMemberSaveInProgress = true;
       groupStatus.textContent = "Saving group information...";
 
@@ -253,13 +404,15 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
         }});
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to save the group information.");
-        groupMemberSaved = true;
-        groupStatus.textContent = "";
+        if (savingPuzzleNumber === puzzleNumber) {{
+          groupMemberSaved = true;
+          groupStatus.textContent = "";
+        }}
         await loadGroupRankings();
       }} catch (error) {{
-        groupStatus.textContent = error.message;
+        if (savingPuzzleNumber === puzzleNumber) groupStatus.textContent = error.message;
       }} finally {{
-        groupMemberSaveInProgress = false;
+        if (savingPuzzleNumber === puzzleNumber) groupMemberSaveInProgress = false;
       }}
     }}
 
@@ -281,26 +434,35 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
       await saveGroupMember();
     }});
 
-    document.querySelectorAll(".cell-input").forEach((input) => {{
-      input.addEventListener("input", () => {{
-        if (input.value && !/^[1-{SIZE}]$/.test(input.value)) input.value = "";
-        if (input.value && startedAt === null) startedAt = Date.now();
-
-        const inputs = Array.from(document.querySelectorAll(".cell-input"));
-        const solved = inputs.every((cell) => (
-          cell.value !== ""
-          && Number(cell.value) === solution[Number(cell.dataset.row)][Number(cell.dataset.column)]
-        ));
-        if (solved) {{
-          elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
-          const minutes = Math.floor(elapsedSeconds / 60);
-          const seconds = elapsedSeconds % 60;
-          completionMessage.textContent = `Congratulations! You completed the puzzle in ${{minutes}} min and ${{seconds}} secs.`;
-          inputs.forEach((cell) => {{ cell.disabled = true; }});
-          if (playerName) saveGroupMember();
+    morePuzzleButton.addEventListener("click", () => {{
+      try {{
+        let nextPuzzle = null;
+        for (let attempt = 0; attempt < 20; attempt++) {{
+          const candidate = makePuzzle(emptyCellCount);
+          if (JSON.stringify(candidate.puzzle) !== JSON.stringify(currentPuzzle)) {{
+            nextPuzzle = candidate;
+            break;
+          }}
         }}
-      }});
+        if (nextPuzzle === null) throw new Error("Could not generate a different puzzle. Please try again.");
+
+        currentPuzzle = nextPuzzle.puzzle;
+        puzzleNumber++;
+        solution = nextPuzzle.solution;
+        startedAt = null;
+        elapsedSeconds = null;
+        groupMemberSaved = false;
+        groupMemberSaveInProgress = false;
+        groupStatus.textContent = "";
+        puzzleStatus.textContent = "";
+        completionMessage.textContent = "";
+        renderPuzzle(nextPuzzle.puzzle);
+      }} catch (error) {{
+        puzzleStatus.textContent = error.message;
+      }}
     }});
+
+    attachInputHandlers();
   </script>
 </body>
 </html>
