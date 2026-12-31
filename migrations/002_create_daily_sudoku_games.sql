@@ -1,0 +1,7 @@
+CREATE TABLE daily_sudoku_games (
+  game_number BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  game_date DATE NOT NULL UNIQUE,
+  puzzle JSONB NOT NULL,
+  solution JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

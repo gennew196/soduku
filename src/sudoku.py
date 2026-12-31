@@ -139,6 +139,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     .player-field {{ display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }}
     .player-field label {{ font-weight: 600; white-space: nowrap; }}
     .player-field input {{ box-sizing: border-box; flex: 1; min-width: 0; width: 100%; max-width: 18rem; padding: 0.5rem; border: 1px solid #9ca3af; border-radius: 0.25rem; font: inherit; }}
+    #game-details {{ color: #4b5563; font-weight: 600; }}
     #group-rankings {{ margin-top: 1rem; }}
     #group-rankings h2 {{ font-size: 1.1rem; }}
     #group-rankings ol {{ padding-left: 1.5rem; }}
@@ -176,8 +177,9 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
       <p id="group-status" role="status" aria-live="polite"></p>
     </form>
     <h1>3x3 Sudoku</h1>
+    <p id="game-details" aria-live="polite">Loading daily game...</p>
     <p class="description">Enter 1, 2, or 3 in each empty square. Each number appears once in every row and column. This puzzle has {clue_count} clues.</p>
-    <section id="puzzle-container" aria-label="Puzzle">
+    <section id="puzzle-container" aria-label="Puzzle" aria-busy="true">
       {render_grid(puzzle, "Sudoku puzzle", editable=True)}
     </section>
     <p id="completion-message" role="status" aria-live="polite"></p>
@@ -192,6 +194,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     const groupStatus = document.querySelector("#group-status");
     const rankingStatus = document.querySelector("#ranking-status");
     const rankingList = document.querySelector("#ranking-list");
+    const gameDetails = document.querySelector("#game-details");
     const puzzleContainer = document.querySelector("#puzzle-container");
     const morePuzzleButton = document.querySelector("#more-puzzle");
     const puzzleStatus = document.querySelector("#puzzle-status");
@@ -207,6 +210,9 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     let playerName = "";
     let groupMemberSaved = false;
     let groupMemberSaveInProgress = false;
+    let dailyGameLoaded = false;
+    morePuzzleButton.disabled = true;
+    document.querySelectorAll(".cell-input").forEach((input) => {{ input.disabled = true; }});
 
     function shuffle(values) {{
       for (let index = values.length - 1; index > 0; index--) {{
@@ -349,6 +355,62 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
       attachInputHandlers();
     }}
 
+    function isValidDailyGame(game) {{
+      const isGrid = (grid, allowEmpty) => (
+        Array.isArray(grid)
+        && grid.length === 3
+        && grid.every((row) => (
+          Array.isArray(row)
+          && row.length === 3
+          && row.every((value) => Number.isInteger(value) && value >= (allowEmpty ? 0 : 1) && value <= 3)
+        ))
+      );
+      if (
+        !game
+        || !/^\\d+$/.test(String(game.game_number))
+        || !/^\\d{{4}}-\\d{{2}}-\\d{{2}}$/.test(game.game_date)
+        || !isGrid(game.puzzle, true)
+        || !isGrid(game.solution, false)
+        || game.puzzle.flat().filter((value) => value === 0).length !== emptyCellCount
+      ) return false;
+
+      for (let row = 0; row < 3; row++) {{
+        if (new Set(game.solution[row]).size !== 3) return false;
+        if (new Set(game.solution.map((values) => values[row])).size !== 3) return false;
+        for (let column = 0; column < 3; column++) {{
+          if (game.puzzle[row][column] !== 0 && game.puzzle[row][column] !== game.solution[row][column]) return false;
+        }}
+      }}
+      return countSolutions(game.puzzle) === 1;
+    }}
+
+    async function loadDailyGame() {{
+      try {{
+        const response = await fetch("/api/daily-sudoku");
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to load today's Sudoku game.");
+        if (!isValidDailyGame(result.game)) throw new Error("The daily Sudoku game data is invalid.");
+
+        dailyGameLoaded = true;
+        currentPuzzle = result.game.puzzle;
+        solution = result.game.solution;
+        puzzleNumber++;
+        startedAt = null;
+        elapsedSeconds = null;
+        completionMessage.textContent = "";
+        gameDetails.textContent = `Game #${{result.game.game_number}} — ${{result.game.game_date}}`;
+        puzzleStatus.textContent = "";
+        renderPuzzle(currentPuzzle);
+      }} catch (error) {{
+        gameDetails.textContent = "Daily game unavailable";
+        puzzleStatus.textContent = `Today's stored game could not be loaded: ${{error.message}}`;
+        document.querySelectorAll(".cell-input").forEach((input) => {{ input.disabled = false; }});
+      }} finally {{
+        morePuzzleButton.disabled = false;
+        puzzleContainer.removeAttribute("aria-busy");
+      }}
+    }}
+
     async function loadGroupRankings() {{
       if (!urlGroupName) {{
         rankingStatus.textContent = "Choose a group to see its rankings.";
@@ -455,8 +517,11 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
         groupMemberSaved = false;
         groupMemberSaveInProgress = false;
         groupStatus.textContent = "";
-        puzzleStatus.textContent = "";
+        puzzleStatus.textContent = dailyGameLoaded
+          ? ""
+          : "The daily game could not be loaded; this extra puzzle is not archived.";
         completionMessage.textContent = "";
+        gameDetails.textContent = "Extra puzzle (not archived)";
         renderPuzzle(nextPuzzle.puzzle);
       }} catch (error) {{
         puzzleStatus.textContent = error.message;
@@ -464,6 +529,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
     }});
 
     attachInputHandlers();
+    loadDailyGame();
   </script>
 </body>
 </html>

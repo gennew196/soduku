@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDatabasePool } from './lib/database.js';
+import { getCurrentUtcDate, getOrCreateDailySudokuGame } from './lib/daily-sudoku.js';
 import { createSudokuGroup, getSudokuGroupRankings } from './lib/sudoku-groups.js';
 
 const app = express();
@@ -11,6 +12,20 @@ const projectDirectory = path.dirname(fileURLToPath(import.meta.url));
 const pool = createDatabasePool(process.env.DATABASE_URL);
 
 app.use(express.json());
+
+app.get('/api/daily-sudoku', async (_request, response) => {
+  if (!pool) {
+    return response.status(500).json({ error: 'DATABASE_URL is not configured.' });
+  }
+
+  try {
+    const game = await getOrCreateDailySudokuGame(pool, getCurrentUtcDate());
+    return response.json({ game });
+  } catch (error) {
+    console.error('Unable to load today\'s Sudoku game:', error.message);
+    return response.status(500).json({ error: 'Unable to load today\'s Sudoku game.' });
+  }
+});
 
 app.get('/api/today-quote', async (_request, response) => {
   if (!pool) {

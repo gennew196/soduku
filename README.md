@@ -14,11 +14,15 @@ Run `npm run build` to create a production build. `npm start` serves that build 
 
 ## Deploying to Vercel
 
-Vercel serves the Vite build as a static site and deploys `api/today-quote.js` as the `/api/today-quote` function. Add `DATABASE_URL` to the Vercel project's Environment Variables for each environment you use, then redeploy. The variable must be the Neon connection string and must not use a `VITE_` prefix.
+Vercel serves the Vite build as a static site and deploys the files in `api/` as serverless functions. Add `DATABASE_URL` to the Vercel project's Environment Variables for each environment you use, then redeploy. The variable must be the Neon connection string and must not use a `VITE_` prefix.
 
 ## Update Sudoku group details
 
-Before deploying, run [`migrations/001_rename_sudoku_groups.sql`](./migrations/001_rename_sudoku_groups.sql) once against the Neon database. Set a group with a URL query parameter such as `?group_name=Chess%20Club` to show the group name, user-name form, and the group's three fastest users. Without a group name in the URL, the page shows only the puzzle and its congratulatory completion message. Group times are saved to `sudoku_groups` with the elapsed time in seconds in `time_in_secs`. `DATABASE_URL` must be configured on the server.
+Before deploying, run [`migrations/001_rename_sudoku_groups.sql`](./migrations/001_rename_sudoku_groups.sql) once against the Neon database. Set a group with a URL query parameter such as `?group_name=Chess%20Club` to show the group name, user-name form, and the group's three fastest users. Without a group name in the URL, the page shows the puzzle, its daily game number and date, the “More?” button, and the congratulatory completion message. Group times are saved to `sudoku_groups` with the elapsed time in seconds in `time_in_secs`. `DATABASE_URL` must be configured on the server.
+
+## Daily Sudoku games
+
+Run [`migrations/002_create_daily_sudoku_games.sql`](./migrations/002_create_daily_sudoku_games.sql) once against the Neon database. The first visitor each UTC day creates a puzzle shared by all visitors. It is stored with a sequential game number, its UTC generation date, and its puzzle and solution; only the latest six daily games are retained. The “More?” button creates an additional puzzle for the current visit; it is not part of the daily archive.
 
 ## Generate a 3x3 Sudoku puzzle
 
