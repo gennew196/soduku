@@ -22,7 +22,7 @@ Before deploying, run [`migrations/001_rename_sudoku_groups.sql`](./migrations/0
 
 ## Daily Sudoku games
 
-Run [`migrations/002_create_daily_sudoku_games.sql`](./migrations/002_create_daily_sudoku_games.sql) once against the Neon database. The first visitor each UTC day creates a puzzle shared by all visitors. It is stored with a sequential game number, its UTC generation date, and its puzzle and solution; only the latest six daily games are retained. The “More?” button creates an additional puzzle for the current visit; it is not part of the daily archive.
+Run [`migrations/002_create_daily_sudoku_games.sql`](./migrations/002_create_daily_sudoku_games.sql) once against the Neon database. The first visitor each UTC day creates a puzzle shared by all visitors. It is stored with a sequential game number, its UTC generation date, and its puzzle and solution; only the latest 60 daily games are retained. The “More?” button creates an additional puzzle for the current visit; it is not part of the daily archive.
 
 ## Generate a 3x3 Sudoku puzzle
 

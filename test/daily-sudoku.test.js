@@ -21,7 +21,7 @@ test('daily Sudoku generation creates a unique puzzle with six clues', () => {
   }
 });
 
-test('daily game creation reuses the date and retains only the latest six games', async () => {
+test('daily game creation reuses the date and retains only the latest 60 games', async () => {
   const storedGames = [];
   let nextGameNumber = 1;
   const client = {
@@ -49,7 +49,7 @@ test('daily game creation reuses the date and retains only the latest six games'
         const retainedDates = new Set(
           [...storedGames]
             .sort((left, right) => right.game_date.localeCompare(left.game_date))
-            .slice(0, 6)
+            .slice(0, 60)
             .map((game) => game.game_date),
         );
         for (let index = storedGames.length - 1; index >= 0; index--) {
@@ -69,14 +69,14 @@ test('daily game creation reuses the date and retains only the latest six games'
   assert.equal(repeatedGame.game_number, '1');
   assert.equal(storedGames.length, 1);
 
-  for (let day = 2; day <= 7; day++) {
-    const date = `2026-12-0${day}`;
+  for (let day = 2; day <= 61; day++) {
+    const date = new Date(Date.UTC(2026, 11, day)).toISOString().slice(0, 10);
     const game = await getOrCreateDailySudokuGame(pool, date);
     assert.equal(game.game_number, String(day));
     assert.equal(game.game_date, date);
     assert.notDeepEqual(game.puzzle, storedGames.at(-2).puzzle);
   }
-  assert.equal(storedGames.length, 6);
+  assert.equal(storedGames.length, 60);
   assert.equal(storedGames[0].game_date, '2026-12-02');
-  assert.equal(storedGames.at(-1).game_date, '2026-12-07');
+  assert.equal(storedGames.at(-1).game_date, '2027-01-30');
 });
