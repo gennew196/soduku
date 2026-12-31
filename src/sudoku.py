@@ -159,7 +159,7 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
 </head>
 <body>
   <main>
-    <form id="group-form">
+    <form id="group-form" hidden>
       <p id="group-name-display">Group Name:</p>
       <input id="group-name" name="group-name" type="hidden">
       <div class="player-field">
@@ -263,10 +263,11 @@ def render_html(puzzle: Grid, solution: Grid) -> str:
       }}
     }}
 
+    groupForm.hidden = !urlGroupName;
     groupNameInput.value = urlGroupName || "";
     groupNameDisplay.textContent = `Group Name: ${{urlGroupName || ""}}`;
     addGroupMemberButton.disabled = !urlGroupName;
-    loadGroupRankings();
+    if (urlGroupName) loadGroupRankings();
 
     groupForm.addEventListener("submit", async (event) => {{
       event.preventDefault();
